@@ -365,8 +365,7 @@ MIT License — free for personal and commercial use.
 
 **Aakash Gadekar** — Security Analyst
 
-- LinkedIn: [linkedin.com/in/Aakash](https://linkedin.com/in/Aakash)
-- GitHub: [github.com/Aakash](https://github.com/Aakash)
+- LinkedIn: [linkedin.com/in/Aakash](https://www.linkedin.com/in/aakash-gadekar-751819158/)
 
 ---
 
