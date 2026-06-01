@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ThreatViz - Threat Intelligence Dashboard</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <!-- Plotly for charts -->
+    <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+    <!-- Leaflet for maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Font Awesome icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <i class="fas fa-shield-halved"></i>
+            <h1>ThreatViz</h1>
+        </div>
+        <ul class="nav-links">
+            <li class="active" data-tab="overview"><i class="fas fa-chart-line"></i><span>Overview</span></li>
+            <li data-tab="search"><i class="fas fa-search"></i><span>IOC Search</span></li>
+            <li data-tab="map"><i class="fas fa-globe"></i><span>Threat Map</span></li>
+            <li data-tab="mitre"><i class="fas fa-sitemap"></i><span>MITRE ATT&CK</span></li>
+            <li data-tab="feeds"><i class="fas fa-rss"></i><span>Threat Feeds</span></li>
+        </ul>
+        <div class="sidebar-footer">
+            <span class="demo-badge" id="demoBadge">DEMO MODE</span>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Header -->
+        <header class="top-bar">
+            <h2 id="pageTitle">Dashboard Overview</h2>
+            <div class="header-actions">
+                <button class="btn btn-secondary" onclick="exportData('json')">
+                    <i class="fas fa-download"></i> Export JSON
+                </button>
+                <button class="btn btn-secondary" onclick="exportData('csv')">
+                    <i class="fas fa-file-csv"></i> Export CSV
+                </button>
+                <span class="last-updated" id="lastUpdated">Last updated: --</span>
+            </div>
+        </header>
+
+        <!-- Tab: Overview -->
+        <section id="tab-overview" class="tab-content active">
+            <!-- KPI Cards -->
+            <div class="kpi-grid">
+                <div class="kpi-card critical">
+                    <div class="kpi-icon"><i class="fas fa-skull-crossbones"></i></div>
+                    <div class="kpi-data">
+                        <span class="kpi-value" id="criticalCount">--</span>
+                        <span class="kpi-label">Critical</span>
+                    </div>
+                </div>
+                <div class="kpi-card high">
+                    <div class="kpi-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                    <div class="kpi-data">
+                        <span class="kpi-value" id="highCount">--</span>
+                        <span class="kpi-label">High</span>
+                    </div>
+                </div>
+                <div class="kpi-card medium">
+                    <div class="kpi-icon"><i class="fas fa-exclamation-circle"></i></div>
+                    <div class="kpi-data">
+                        <span class="kpi-value" id="mediumCount">--</span>
+                        <span class="kpi-label">Medium</span>
+                    </div>
+                </div>
+                <div class="kpi-card low">
+                    <div class="kpi-icon"><i class="fas fa-info-circle"></i></div>
+                    <div class="kpi-data">
+                        <span class="kpi-value" id="lowCount">--</span>
+                        <span class="kpi-label">Low</span>
+                    </div>
+                </div>
+                <div class="kpi-card total">
+                    <div class="kpi-icon"><i class="fas fa-database"></i></div>
+                    <div class="kpi-data">
+                        <span class="kpi-value" id="totalCount">--</span>
+                        <span class="kpi-label">Total IOCs</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3><i class="fas fa-chart-area"></i> Threat Activity Timeline</h3>
+                    <div id="timelineChart"></div>
+                </div>
+                <div class="chart-card">
+                    <h3><i class="fas fa-chart-pie"></i> Severity Distribution</h3>
+                    <div id="severityChart"></div>
+                </div>
+            </div>
+
+            <!-- Recent IOCs Table -->
+            <div class="table-card">
+                <h3><i class="fas fa-list"></i> Recent Threat Indicators</h3>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>IOC Value</th>
+                            <th>Type</th>
+                            <th>Severity</th>
+                            <th>Country</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentIocsTable"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Tab: IOC Search -->
+        <section id="tab-search" class="tab-content">
+            <div class="search-panel">
+                <h3><i class="fas fa-crosshairs"></i> IOC Enrichment Lookup</h3>
+                <div class="search-form">
+                    <input type="text" id="iocInput" placeholder="Enter IP, domain, URL, or file hash..." />
+                    <select id="iocTypeSelect">
+                        <option value="">Auto-detect</option>
+                        <option value="ip">IP Address</option>
+                        <option value="domain">Domain</option>
+                        <option value="url">URL</option>
+                        <option value="hash">File Hash</option>
+                    </select>
+                    <button class="btn btn-primary" onclick="enrichIOC()">
+                        <i class="fas fa-search"></i> Analyze
+                    </button>
+                </div>
+            </div>
+
+            <!-- Enrichment Results -->
+            <div id="enrichmentResults" class="enrichment-results hidden">
+                <div class="result-header">
+                    <h3 id="resultValue">--</h3>
+                    <div class="severity-badge" id="resultSeverity">--</div>
+                </div>
+
+                <div class="source-cards" id="sourceCards"></div>
+
+                <div class="result-details">
+                    <div class="detail-section">
+                        <h4><i class="fas fa-tags"></i> Tags</h4>
+                        <div id="resultTags" class="tag-list"></div>
+                    </div>
+                    <div class="detail-section">
+                        <h4><i class="fas fa-sitemap"></i> MITRE ATT&CK</h4>
+                        <div id="resultMitre" class="tag-list"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab: Threat Map -->
+        <section id="tab-map" class="tab-content">
+            <div class="map-container">
+                <h3><i class="fas fa-globe"></i> Geographic Threat Distribution</h3>
+                <div id="threatMap"></div>
+            </div>
+        </section>
+
+        <!-- Tab: MITRE ATT&CK -->
+        <section id="tab-mitre" class="tab-content">
+            <div class="mitre-container">
+                <h3><i class="fas fa-sitemap"></i> MITRE ATT&CK Technique Heatmap</h3>
+                <div id="mitreHeatmap"></div>
+                <div class="mitre-legend">
+                    <span class="legend-item"><span class="legend-color" style="background:#1a1a2e"></span> Low</span>
+                    <span class="legend-item"><span class="legend-color" style="background:#e94560"></span> High</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab: Feeds -->
+        <section id="tab-feeds" class="tab-content">
+            <div class="feeds-container">
+                <h3><i class="fas fa-rss"></i> Active Threat Feeds</h3>
+                <div id="feedsList" class="feeds-grid"></div>
+
+                <h3 style="margin-top: 2rem;"><i class="fas fa-clock"></i> Latest Ingested IOCs</h3>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>IOC</th>
+                            <th>Type</th>
+                            <th>Severity</th>
+                            <th>Source</th>
+                            <th>Tags</th>
+                            <th>Time</th>
+                        </tr>
+                    </thead>
+                    <tbody id="feedIocsTable"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="/static/js/dashboard.js"></script>
+</body>
+</html>
